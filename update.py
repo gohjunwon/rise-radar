@@ -19,7 +19,7 @@ UA = {"User-Agent": "Mozilla/5.0 (rise-radar; GitHub Actions)"}
 
 FUND_MAX_AGE_H = 20        # 실적 추정은 하루 한 번이면 충분
 FUND_TIME_BUDGET = 12 * 60  # 실적 추정 수집에 쓸 최대 시간(초) — 넘으면 다음 실행에서 이어 받음
-FUND_WORKERS = 6
+FUND_WORKERS = 4
 PRICE_WORKERS = 6
 BACKTEST_MAX_AGE_H = 24 * 6
 
@@ -64,21 +64,25 @@ def z(v):
 
 # ---------------- 종목 목록 ----------------
 def universe():
-    def table(url, col):
+    def table(url, lo, hi):
         html = requests.get(url, headers=UA, timeout=30).text
         for t in pd.read_html(io.StringIO(html)):
-            if col in t.columns:
-                return [str(s).strip().replace(".", "-") for s in t[col].tolist()]
+            col = next((c for c in ("Symbol", "Ticker", "Ticker symbol") if c in t.columns), None)
+            if col and lo <= len(t) <= hi:          # 구성 종목 표만 (행 수로 확인)
+                return [str(s).strip().replace(".", "-") for s in t[col].tolist() if str(s).strip()]
+        print("표를 못 찾음:", url)
         return []
 
     with ThreadPoolExecutor(2) as ex:
-        f1 = ex.submit(table, "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", "Symbol")
-        f2 = ex.submit(table, "https://en.wikipedia.org/wiki/Nasdaq-100", "Ticker")
-        try:
-            tick = sorted(set(f1.result() + f2.result()))
-        except Exception as e:
-            print("종목 목록 실패:", e)
-            tick = []
+        f1 = ex.submit(table, "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", 480, 520)
+        f2 = ex.submit(table, "https://en.wikipedia.org/wiki/Nasdaq-100", 95, 110)
+        tick = []
+        for f in (f1, f2):
+            try:
+                tick += f.result()
+            except Exception as e:
+                print("종목 목록 실패:", e)
+        tick = sorted(set(tick))
     if len(tick) < 400:                       # 실패하면 지난번 목록 사용
         tick = load("universe.json", tick)
     else:
