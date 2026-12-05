@@ -12,7 +12,7 @@
    PICTURE: 52주 고점 대비 × 20주선 이격 산점도, '상승 초입 구역' 색 면
    COLOUR and TYPE: 아이스 #dff1f7, 잉크 #06222e, 핫핑크 #ff2e7e / Space Grotesk + Noto Sans KR
    LAYOUT: 제목·상태 → 금리 → 지도+후보 → 탭(전체표·매수계획·검증) */
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e3f3f8);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#b9dbe6,#1d4b5d);--mute:light-dark(#4b6b78,#9fc2cf);--hot:#ff2e7e;--zone:light-dark(#ffd6e6,#4a1a33);--good:light-dark(#0b7a55,#4fd1a1);--warn:light-dark(#a35a00,#ffb35c);--bad:light-dark(#b3123f,#ff7a9c);--down:light-dark(#6d5a8a,#b9a6d9)}
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e3f3f8);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#b9dbe6,#1d4b5d);--mute:light-dark(#4b6b78,#9fc2cf);--hot:#ff2e7e;--zone:light-dark(#ffd6e6,#4a1a33);--good:light-dark(#0b7a55,#4fd1a1);--warn:light-dark(#a35a00,#ffb35c);--bad:light-dark(#b3123f,#ff7a9c);--down:light-dark(#6d5a8a,#b9a6d9);--hot2:light-dark(#c2185b,#ff8ab4);--teal:light-dark(#2a7f8f,#6fd0e0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -42,7 +42,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 <header class="band" style="padding-bottom:8px"><div class="wrap top">
   <div>
     <h1>상승 초입 레이더 · 미국주식</h1>
-    <p class="lede mute">S&amp;P 500·나스닥 100 종목 가운데 바닥을 다진 뒤 20주선을 막 넘어선, 아직 덜 오른 종목을 찾습니다. 주가·금리·애널리스트 실적 추정은 모두 야후 파이낸스에서 30분마다 자동으로 받습니다.</p>
+    <p class="lede mute">S&amp;P 500·나스닥 100 종목 가운데 고점에서 30% 넘게 빠진 뒤 바닥을 다지고 돌아서는, 아직 오르기 전의 종목을 찾습니다. 지난 12년 실제 데이터 검증에서 가장 강했던 신호입니다. 주가·금리·애널리스트 실적 추정은 모두 야후 파이낸스에서 30분마다 자동으로 받습니다.</p>
   </div>
   <span class="pill"><span class="dot" id="dot"></span><span id="stxt">데이터 불러오는 중</span></span>
 </div></header>
@@ -93,7 +93,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 <section class="band" style="padding-top:8px"><div class="wrap mapgrid">
   <div class="card mapcard">
     <h2>지금 어느 단계에 있나</h2>
-    <p class="small mute" style="margin:2px 6px 0">점 하나가 종목 하나입니다. 가로: 52주 고점에서 얼마나 내려와 있나 · 세로: 20주선 위아래 몇 %. 분홍 면이 "아직 덜 올랐고 추세는 막 돌아선" 매수 구역이고, 이름이 붙은 점이 오른쪽 후보입니다.</p>
+    <p class="small mute" style="margin:2px 6px 0">점 하나가 종목 하나입니다. 가로: 52주 고점에서 얼마나 내려와 있나 · 세로: 20주선 위아래 몇 %. 분홍 면이 고점에서 30% 넘게 빠진 뒤 20주선 근처까지 회복한 "깊은 바닥 반전" 구역이고, 이름이 붙은 점이 오른쪽 후보입니다.</p>
     <div class="fig" id="fig"><svg id="map" role="img" aria-label="종목 단계 지도"></svg></div>
     <div class="legend" id="legend"></div>
   </div>
@@ -103,7 +103,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
       <select class="pin" id="fSec" aria-label="업종"><option value="">전체 업종</option></select>
       <select class="pin" id="fCap" aria-label="시가총액"><option value="0">시가총액 전체</option><option value="1e10">100억 달러 이상</option><option value="5e10">500억 달러 이상</option><option value="2e11">2,000억 달러 이상</option></select>
     </div>
-    <label class="small" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="incBase" checked style="width:20px;height:20px"> 바닥 다지며 돌아서는 종목도 포함</label>
+    <label class="small" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="incBase" style="width:20px;height:20px"> 얕은 조정 종목도 포함 (검증상 우위 약함)</label>
     <label class="small" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="noTrap" checked style="width:20px;height:20px"> 실적 추정이 내려가는 종목(가치함정) 빼기</label>
     <div class="cands" id="cands"></div>
   </div>
@@ -167,13 +167,17 @@ tbody tr[data-t]{cursor:pointer}tbody tr[data-t]:hover{background:light-dark(#f1
   <div id="tab-how" hidden class="prose">
     <h3>이 규칙이 실제로 통했나</h3>
     <div id="btOut" class="small mute">검증 결과를 불러오는 중입니다.</div>
+    <h3>후보 규칙 비교 (지난 12년 실제 데이터)</h3>
+    <p class="small mute">"이미 오른 종목은 빼고"라는 조건 안에서 어떤 규칙이 실제로 통했는지 비교한 결과입니다. 맨 위 규칙이 이 사이트의 1위 신호입니다.</p>
+    <div id="rsOut" class="small mute">비교 결과를 불러오는 중입니다.</div>
     <h3>단계 판정 규칙</h3>
     <ul>
-      <li><b>상승 초입</b>: 주간 종가가 20주선 위, 올라선 지 8주 이내, 20주선과 거리 10% 이내, 52주 고점보다 8% 이상 아래, 20주선이 내려가는 중이 아님.</li>
-      <li><b>바닥에서 돌아서는 중</b>: 아직 20주선 아래지만 20주선이 평평해졌고, 시장(SPY) 대비 힘이 빨라지거나 26주 저점에서 6% 넘게 올라옴.</li>
-      <li><b>이미 상승</b>: 20주선보다 15% 넘게 위, 또는 52주 고점 근처에서 26주에 25% 넘게 오름. 추격하지 않고 점수를 40% 깎습니다.</li>
-      <li><b>하락 추세</b>: 20주선 아래이고 20주선도 내려가는 중. 떨어지는 칼날이라 후보에서 뺍니다.</li>
-      <li><b>가치함정</b>: 초입 신호가 떴어도 애널리스트 EPS 추정치가 90일 전보다 2% 넘게 내려갔거나, 적자인데 내년 흑자 전망도 없으면 표시하고 점수를 12% 깎습니다.</li>
+      <li><b>깊은 바닥 반전 (1위)</b>: 52주 고점보다 30% 넘게 빠졌고, 주간 종가가 아직 20주선 아래지만 20주선이 거의 평평해졌고(4주 기울기 −0.6% 이상), 시장 대비 힘이 빨라지거나 26주 저점에서 6% 넘게 올라옴.</li>
+      <li><b>깊은 바닥 돌파 (2위)</b>: 52주 고점보다 30% 넘게 빠진 종목이 20주선을 넘어선 지 4주 이내.</li>
+      <li><b>얕은 조정 초입·반등 시도</b>: 고점 대비 8~30% 조정에서 같은 신호. 검증에서 시장 평균과 차이가 없어 기본으로는 후보에서 뺍니다.</li>
+      <li><b>이미 상승</b>: 20주선보다 15% 넘게 위, 또는 52주 고점 근처에서 26주에 25% 넘게 오름. 추격하지 않습니다.</li>
+      <li><b>하락 추세</b>: 20주선 아래이고 20주선도 내려가는 중. 떨어지는 칼날이라 제외합니다.</li>
+      <li><b>가치함정</b>: 신호가 떴어도 애널리스트 EPS 추정치가 90일 전보다 2% 넘게 내려갔거나, 적자인데 흑자 전망도 없으면 표시하고 점수를 12% 깎습니다. 깊게 빠진 종목일수록 이 확인이 중요합니다.</li>
     </ul>
     <h3>점수 구성</h3>
     <p><b>초입 신호</b>는 위 단계와 시장 대비 힘의 가속도로, <b>매크로</b>는 10년물·3개월물 금리의 석 달 변화와 업종별 금리 민감도로, <b>실적</b>은 애널리스트 EPS 추정치 90일 변화, 내년 예상 EPS 성장률, 업종 평균 대비 예상 PER로 매깁니다.</p>
@@ -204,8 +208,10 @@ const SEC = {
   'Energy': ['에너지', [-.1, .5, .1, 1]], 'Utilities': ['유틸리티', [.8, -.4, -.1, -.1]], 'Real Estate': ['부동산', [1, .2, .2, -.3]]
 };
 const STAGES = {
-  early: {lab: '상승 초입', col: 'var(--hot)', mult: 1},
-  turn:  {lab: '바닥에서 돌아서는 중', col: 'var(--good)', mult: 1},
+  dturn: {lab: '깊은 바닥 반전 · 검증 1위', col: 'var(--hot)', mult: 1},
+  dearly:{lab: '깊은 바닥 돌파 · 검증 2위', col: 'var(--hot2)', mult: 1},
+  early: {lab: '얕은 조정 초입', col: 'var(--good)', mult: .9},
+  turn:  {lab: '얕은 조정 반등 시도', col: 'var(--teal)', mult: .9},
   base:  {lab: '바닥 다지기', col: 'var(--mute)', mult: 1},
   mid:   {lab: '상승 추세 진행', col: 'var(--ink)', mult: .92},
   ext:   {lab: '이미 상승 (추격 주의)', col: 'var(--warn)', mult: .6},
@@ -266,7 +272,7 @@ function filtered() {
   return S.rows.filter(r => (!sec || r.sec === sec) && (!cap || (isNum(r.mc) && r.mc >= cap)));
 }
 function candidates() {
-  const ok = ['early', ...($('incBase').checked ? ['turn'] : [])], noTrap = $('noTrap').checked;
+  const ok = ['dturn', 'dearly', ...($('incBase').checked ? ['early', 'turn'] : [])], noTrap = $('noTrap').checked;
   return filtered().filter(r => ok.includes(r.st) && !(noTrap && r.trap));
 }
 
@@ -297,8 +303,10 @@ function renderMap() {
   const x = v => pad.l + (clamp(v, X0, X1) - X0) / (X1 - X0) * (W - pad.l - pad.r);
   const y = v => pad.t + (Y1 - clamp(v, Y0, Y1)) / (Y1 - Y0) * (H - pad.t - pad.b);
   const small = W < 520; let g = '';
-  g += `<rect x="${x(X0)}" y="${y(.10)}" width="${x(-.08) - x(X0)}" height="${y(0) - y(.10)}" fill="var(--zone)"/>`;
-  g += `<text x="${x(X0) + 6}" y="${y(.10) - 6}" font-size="13" fill="var(--hot)" font-weight="700">▼ 상승 초입 구역</text>`;
+  g += `<rect x="${x(X0)}" y="${y(.10)}" width="${x(-.30) - x(X0)}" height="${y(-.15) - y(.10)}" fill="var(--zone)"/>`;
+  g += `<text x="${x(X0) + 6}" y="${y(.10) - 6}" font-size="13" fill="var(--hot)" font-weight="700">▼ 깊은 바닥 반전 구역</text>`;
+  g += `<line x1="${x(-.30)}" x2="${x(-.30)}" y1="${pad.t}" y2="${H - pad.b}" stroke="var(--hot)" stroke-dasharray="4 4" opacity=".6"/>`;
+  g += `<text x="${x(-.30) + 4}" y="${H - pad.b - 6}" font-size="12" fill="var(--hot)">고점 −30%</text>`;
   g += `<rect x="${x(X0)}" y="${y(Y1)}" width="${x(X1) - x(X0)}" height="${y(.15) - y(Y1)}" fill="var(--warn)" opacity=".12"/>`;
   g += `<text x="${W - pad.r - 6}" y="${y(Y1) + 16}" font-size="12" text-anchor="end" fill="var(--warn)">이미 상승</text>`;
   g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.2"/>`;
@@ -364,12 +372,16 @@ function renderPlan() {
   }
   let used = 0;
   const rows = picks.map(r => {
-    let stop = Math.min(isNum(r.low4) ? r.low4 : r.p * .92, r.m20 * .97), sp = 1 - stop / r.p;
+    // 20주선 아래에서 사는 '반전' 신호는 26주 저점 바로 아래, 돌파 신호는 최근 4주 저점·20주선 아래가 손절선
+    const below = r.st === 'dturn' || r.st === 'turn';
+    let stop = below ? (isNum(r.lo26) ? r.lo26 * .98 : r.p * .88) : Math.min(isNum(r.low4) ? r.low4 : r.p * .92, r.m20 * .97), sp = 1 - stop / r.p;
     if (sp < .04) { sp = .04; stop = r.p * .96; } if (sp > .15) { sp = .15; stop = r.p * .85; }
     const size = Math.min(per, oneR / sp); used += size;
     const t1 = size * .3, t2 = size * .4;
     return {r, stop, sp, size, t1, t2, t3: size - t1 - t2,
-      trig1: r.st === 'early' ? '지금 (20주선 위 안착)' : `주간 종가가 20주선 ${usd(r.m20)} 위로 마감할 때`};
+      trig1: r.st === 'dturn' ? '지금 (바닥 반전 확인, 정찰 매수)' : r.st === 'turn' ? `주간 종가가 20주선 ${usd(r.m20)} 위로 마감할 때` : '지금 (20주선 위 안착)',
+      trig2: r.st === 'dturn' || r.st === 'turn' ? `주간 종가가 20주선 ${usd(r.m20)} 위로 마감` : `13주 고점 ${usd(r.hi13)} 위로 주간 마감`,
+      trig3: r.st === 'dturn' || r.st === 'turn' ? `13주 고점 ${usd(r.hi13)} 위로 주간 마감` : '2차 뒤 20주선까지 눌렸다 지지될 때'};
   });
   const left = cap - used;
   let h = `<div class="card" style="padding:14px;margin-bottom:12px"><b>${esc(S.regime ? S.regime.name : '')}</b> · 현금·초단기채 ${Math.round(cash * 100)}% 기준
@@ -380,8 +392,8 @@ function renderPlan() {
     <td><b>${esc(x.r.t)}</b> ${x.r.trap ? '<span class="small" style="color:var(--warn)">가치함정 주의</span>' : ''}<br><span class="small mute">${esc(x.r.n)} · ${usd(x.r.p)}</span></td>
     <td class="n num"><b>${money(x.size)}</b></td>
     <td>${money(x.t1)}<br><span class="small mute">${esc(x.trig1)}</span></td>
-    <td>${money(x.t2)}<br><span class="small mute">13주 고점 ${usd(x.r.hi13)} 위로 주간 마감</span></td>
-    <td>${money(x.t3)}<br><span class="small mute">2차 뒤 20주선까지 눌렸다 지지될 때</span></td>
+    <td>${money(x.t2)}<br><span class="small mute">${esc(x.trig2)}</span></td>
+    <td>${money(x.t3)}<br><span class="small mute">${esc(x.trig3)}</span></td>
     <td class="n">${usd(x.stop)}<br><span class="small mute">−${(x.sp * 100).toFixed(1)}% · 주간 종가 기준</span></td></tr>`).join('')}</tbody></table></div>`;
   $('planOut').innerHTML = h;
 }
@@ -390,21 +402,33 @@ function renderBt() {
   const b = S.bt;
   if (!b || !b.w13) { $('btOut').innerHTML = '아직 검증 결과가 없습니다. 첫 자동 갱신 때 지난 12년치로 계산해 일주일에 한 번 다시 계산합니다.'; return; }
   const cell = s => s && s.n ? `<td class="n">${pct(s.mean)}</td><td class="n">${pct(s.med)}</td><td class="n">${(s.win * 100).toFixed(0)}%</td><td class="n">${s.n.toLocaleString('ko-KR')}</td>` : '<td colspan="4" class="mute">표본 없음</td>';
-  const order = [['early', '상승 초입'], ['early_rs', '상승 초입 + 시장 대비 힘 가속'], ['turn', '바닥에서 돌아서는 중'], ['base', '바닥 다지기'], ['mid', '상승 추세 진행'], ['ext', '이미 상승'], ['down', '하락 추세'], ['ALL', '전체 평균']];
+  const order = [['dturn', '깊은 바닥 반전 (1위)'], ['dearly', '깊은 바닥 돌파 (2위)'], ['early', '얕은 조정 초입'], ['turn', '얕은 조정 반등 시도'], ['base', '바닥 다지기'], ['mid', '상승 추세 진행'], ['ext', '이미 상승'], ['down', '하락 추세'], ['ALL', '전체 평균']];
   const table = (key, per) => `<div class="card scroll" style="padding:4px 8px;margin:8px 0"><table class="stack"><thead><tr><th>신호</th><th class="n">평균 초과수익</th><th class="n">중앙값</th><th class="n">SPY 이긴 비율</th><th class="n">표본</th></tr></thead><tbody>${order.map(([k, l]) => `<tr><td>${l}</td>${cell(b[key][per][k])}</tr>`).join('')}</tbody></table></div>`;
-  const ok = w => { const e = b[w].all.early, x = b[w].all.ext, a = b[w].all.ALL; return e && x && a && e.n && x.n && e.mean > x.mean && e.mean > a.mean && e.win > a.win; };
-  const pass = ok('w13') && ok('w26');
-  $('btOut').innerHTML = `<div class="verdict" style="background:${pass ? 'light-dark(#d5f5e8,#0e3b2d)' : 'var(--zone)'}"><b>${pass ? '검증 통과' : '검증 미통과'}</b> — ${pass ? '지난 기간 "상승 초입" 신호 뒤 수익이 "이미 상승"과 전체 평균보다 13주·26주 모두 높았습니다.' : '"상승 초입" 신호가 13주·26주 중 한 번 이상 "이미 상승"이나 전체 평균을 이기지 못했습니다. 순위는 참고만 하고 비중을 작게 가져가세요.'}</div>
-    <p class="small mute">${esc(b.from)} ~ ${esc(b.to)}, 현재 구성 종목 ${b.n}개, 2주마다 표본. 수익은 같은 기간 SPY 대비 초과수익입니다. 지금 살아남은 종목만으로 계산해 과거 성과가 실제보다 좋게 나올 수 있습니다(생존 편향).</p>
+  const sig = b.w26.all.dturn ? 'dturn' : 'early';
+  const ok = (w, per) => { const e = b[w][per][sig], a = b[w][per].ALL; return e && a && e.n && e.mean > a.mean && e.win > a.win; };
+  const pass = ok('w13', 'all') && ok('w26', 'all') && ok('w26', 'recent');
+  $('btOut').innerHTML = `<div class="verdict" style="background:${pass ? 'light-dark(#d5f5e8,#0e3b2d)' : 'var(--zone)'}"><b>${pass ? '검증 통과' : '검증 미통과'}</b> — ${pass ? '"깊은 바닥 반전" 신호 뒤 수익과 승률이 13주·26주, 최근 5년까지 모두 전체 평균보다 높았습니다.' : '1위 신호가 13주·26주·최근 5년 중 한 번 이상 전체 평균을 이기지 못했습니다. 순위는 참고만 하고 비중을 작게 가져가세요.'}</div>
+    <p class="small mute">${esc(b.from)} ~ ${esc(b.to)}, 현재 구성 종목 ${b.n}개, 2주마다 표본. 수익은 같은 기간 SPY 대비 초과수익입니다. <b>주의:</b> 지금 지수에 남아 있는 종목만으로 계산했습니다. 깊게 빠졌다가 상장폐지되거나 지수에서 빠진 종목은 빠져 있어서, 특히 '깊은 바닥' 신호의 과거 성과는 실제보다 좋게 나왔을 가능성이 큽니다(생존 편향). 그래서 손절과 1R 비중 관리를 꼭 지키세요.</p>
     <h3 style="font-size:17px">신호 뒤 13주 (약 3개월)</h3>${table('w13', 'all')}
     <h3 style="font-size:17px">신호 뒤 26주 (약 6개월)</h3>${table('w26', 'all')}
     <h3 style="font-size:17px">최근 5년만, 26주</h3>${table('w26', 'recent')}`;
 }
 
+function renderResearch(r) {
+  if (!r || !r.res) { $('rsOut').textContent = '비교 결과가 아직 없습니다.'; return; }
+  const rows = Object.entries(r.res).filter(([, v]) => v.w26_all && v.w26_all.n)
+    .sort((a, b) => (a[0].startsWith('참고') - b[0].startsWith('참고')) || (b[1].w26_all.mean - a[1].w26_all.mean));
+  const c = s => s && s.n ? `<td class="n">${pct(s.mean)}</td><td class="n">${(s.win * 100).toFixed(0)}%</td><td class="n">${s.yrpos != null ? Math.round(s.yrpos * 100) + '%' : '–'}</td>` : '<td colspan="3" class="mute">–</td>';
+  $('rsOut').innerHTML = `<div class="card scroll" style="padding:4px 8px"><table class="stack"><thead><tr><th>규칙</th><th class="n">26주 초과수익</th><th class="n">승률</th><th class="n">플러스인 해</th><th class="n">최근 5년 26주</th><th class="n">최근 승률</th><th class="n">최근 플러스인 해</th><th class="n">표본</th></tr></thead><tbody>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td>${c(v.w26_all)}${c(v.w26_recent)}<td class="n">${v.w26_all.n.toLocaleString('ko-KR')}</td></tr>`).join('')}</tbody></table></div>
+  <p class="small mute">${esc(r.from)} ~ ${esc(r.to)}, ${r.n}종목, 2주마다 표본, SPY 대비 초과수익. 규칙을 여러 개 비교해 고른 결과라 앞으로의 성과는 이보다 낮을 수 있습니다.</p>`;
+}
+
 function openDlg(t) {
   const r = S.rows.find(x => x.t === t); if (!r) return;
-  const entry = r.st === 'early' ? `20주선(${usd(r.m20)}) 위 안착 확인 → 1차 30%. 13주 고점 ${usd(r.hi13)} 돌파 주간 마감 시 2차 40%.`
-    : r.st === 'turn' ? `아직 20주선 아래. 주간 종가가 ${usd(r.m20)} 위로 마감하면 1차 30%. 그 전엔 사지 않습니다.`
+  const entry = r.st === 'dturn' ? `고점 대비 ${pct(r.dd, 0)}까지 빠진 뒤 20주선이 평평해지며 돌아서는 중 → 1차 30% 정찰. 주간 종가가 20주선 ${usd(r.m20)} 위로 마감하면 2차 40%, 13주 고점 ${usd(r.hi13)} 돌파 시 3차. 26주 저점 ${usd(r.lo26)} 아래로 마감하면 손절.`
+    : r.st === 'dearly' ? `깊은 바닥에서 20주선(${usd(r.m20)})을 막 돌파 → 1차 30%. 13주 고점 ${usd(r.hi13)} 돌파 주간 마감 시 2차 40%.`
+    : r.st === 'early' ? `20주선(${usd(r.m20)}) 위 안착. 다만 얕은 조정 초입은 검증에서 시장 평균과 차이가 없었습니다. 비중을 작게.`
+    : r.st === 'turn' ? `아직 20주선 아래. 얕은 조정이라 검증상 우위가 약합니다. 주간 종가가 ${usd(r.m20)} 위로 마감하면 1차 30%.`
     : r.st === 'ext' ? '이미 많이 올랐습니다. 20주선 근처까지 눌릴 때까지 기다리세요.'
     : r.st === 'down' ? '20주선이 내려가는 하락 추세입니다. 바닥 다지기로 바뀔 때까지 관망.' : '추세 확인을 기다리는 중입니다.';
   $('dBody').innerHTML = `<div class="chead"><div><span class="small mute">${esc(secKo(r.sec))} · ${esc(r.ind || '')}</span><h3 id="dTitle">${esc(r.t)} · ${esc(r.n)}</h3>${badge(r)}</div><button type="button" id="dClose">닫기</button></div>
@@ -454,12 +478,14 @@ $('more').addEventListener('click', () => { S.shown += PAGE; renderTable(); });
 function setStatus(kind, txt) { $('dot').style.background = `var(--${kind})`; $('stxt').textContent = txt; }
 showTab(store.get('tab', 'all'));
 
-// 데이터 두 파일을 동시에 불러오기 (캐시 무시)
+// 데이터 세 파일을 동시에 불러오기 (캐시 무시)
 const bust = '?v=' + Math.floor(Date.now() / 3e5);
 Promise.allSettled([fetch('data/data.json' + bust).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-                    fetch('data/backtest.json' + bust).then(r => r.ok ? r.json() : null)])
-  .then(([d, b]) => {
+                    fetch('data/backtest.json' + bust).then(r => r.ok ? r.json() : null),
+                    fetch('data/research.json' + bust).then(r => r.ok ? r.json() : null)])
+  .then(([d, b, rs]) => {
     S.bt = b.status === 'fulfilled' ? b.value : null; renderBt();
+    renderResearch(rs.status === 'fulfilled' ? rs.value : null);
     if (d.status !== 'fulfilled' || !d.value || !Array.isArray(d.value.rows)) { setStatus('bad', '데이터를 불러오지 못했습니다. 첫 자동 갱신이 끝났는지 확인해 주세요.'); return; }
     S.data = d.value;
     const secs = [...new Set(S.data.rows.map(r => r.sec).filter(Boolean))].sort((a, b) => secKo(a).localeCompare(secKo(b), 'ko'));

@@ -246,17 +246,24 @@ def stage_frame(C, H, L, spy):
              (~up) & ((accel > 0) | (off > .06))]
     names = ["ext", "early", "base", "mid", "down", "turn"]
     st = np.select([c.to_numpy(dtype=bool) for c in conds], names, default="base")
-    st = pd.DataFrame(st, index=C.index, columns=C.columns).where(m20b.notna() & hi.notna() & C.notna())
-    return dict(st=st, m20=m20, ext=ext, slope=slope, wa=wa, wb=wb, dd=dd, off=off,
+    st = pd.DataFrame(st, index=C.index, columns=C.columns)
+    # 검증(research.py)에서 가장 강했던 두 신호: 고점 대비 30% 넘게 빠진 '깊은 바닥'에서
+    #   dturn  = 20주선이 평평해지며 돌아서는 중 (20주선 돌파 전)
+    #   dearly = 20주선을 막 넘은 지 4주 이내
+    deep = dd < -.30
+    st = st.mask((st == "turn") & deep, "dturn").mask((st == "early") & deep & (wa <= 4), "dearly")
+    st = st.where(m20b.notna() & hi.notna() & C.notna())
+    lo26 = C.rolling(26).min()
+    return dict(st=st, lo26=lo26, m20=m20, ext=ext, slope=slope, wa=wa, wb=wb, dd=dd, off=off,
                 rs4=rs4, rs26=rs26, accel=accel, r26=r26)
 
 
-BASE = {"early": 74, "turn": 60, "base": 46, "mid": 52, "ext": 26, "down": 14}
+BASE = {"dturn": 82, "dearly": 78, "early": 58, "turn": 50, "base": 44, "mid": 48, "ext": 26, "down": 14}
 
 
 def early_score(st, accel, dd, slope, wa, ext):
     e = BASE[st] + clamp(accel * 120, -10, 10)
-    if st in ("early", "turn"):
+    if st in ("early", "turn", "dearly", "dturn"):
         e += clamp(-dd * 25, 0, 10)
         if 0 <= slope < .04: e += 5
         if 1 <= wa <= 4: e += 4
@@ -365,7 +372,7 @@ def main():
         f = fund.get(t, {})
         fs, fg = fund_score(f, sec_pe)
         rev = f.get("rev90")
-        trap = st in ("early", "turn") and ((rev is not None and rev < -.02) or (f.get("teps") is not None and f["teps"] < 0 and (fg is None or fg < 0)))
+        trap = st in ("early", "turn", "dearly", "dturn") and ((rev is not None and rev < -.02) or (f.get("teps") is not None and f["teps"] < 0 and (fg is None or fg < 0)))
         lows = L[t].dropna()
         highs = H[t].dropna()
         rows.append({
@@ -373,7 +380,7 @@ def main():
             "p": num(c.iloc[-1], 2), "date": i.strftime("%Y-%m-%d"), "m20": num(g("m20"), 2),
             "ext": num(g("ext")), "slope": num(g("slope")), "wa": int(z(g("wa"))), "wb": int(z(g("wb"))),
             "dd": num(g("dd")), "off": num(g("off")), "rs4": num(g("rs4")), "rs26": num(g("rs26")),
-            "accel": num(g("accel")), "hi13": num(highs.iloc[-14:-1].max(), 2), "low4": num(lows.iloc[-4:].min(), 2),
+            "accel": num(g("accel")), "hi13": num(highs.iloc[-14:-1].max(), 2), "low4": num(lows.iloc[-4:].min(), 2), "lo26": num(g("lo26"), 2),
             "st": st, "early": early_score(st, z(g("accel")), z(g("dd")), z(g("slope")), int(z(g("wa"))), z(g("ext"))),
             "fund": fs, "trap": bool(trap), "rev90": f.get("rev90"), "rev30": f.get("rev30"), "fg": num(fg),
             "fpe": f.get("fpe"), "eg": f.get("eg"), "rg": f.get("rg"), "tgt": f.get("tgt"), "rec": f.get("rec"),
