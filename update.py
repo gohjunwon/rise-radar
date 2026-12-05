@@ -154,12 +154,14 @@ def macro():
 def one_fund(t):
     tk = yf.Ticker(t)
     info = {}
-    for _ in range(2):
+    for attempt in range(3):                     # 야후가 잠깐 막으면 2·4·6초 쉬고 재시도
         try:
             info = tk.info or {}
-            break
+            if info.get("sector") or info.get("shortName"):
+                break
         except Exception:
-            time.sleep(2)
+            pass
+        time.sleep(2 * (attempt + 1))
     # 야후가 일시적으로 막아 빈 응답이면 1시간 뒤 다시 시도하도록 시각을 앞당겨 기록
     r = {"at": NOW if info else NOW - (FUND_MAX_AGE_H - 1) * 3600,
          "n": info.get("shortName") or info.get("longName") or t,
