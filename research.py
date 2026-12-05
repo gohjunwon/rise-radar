@@ -25,16 +25,17 @@ def main():
     up = C >= F["m20"]
     notrun = (ext <= .10) & (dd <= -.08)            # 이미 오른 종목 제외 (공통 조건)
 
+    E, T = st == "early", st == "turn"
     V = {
-        "A 상승 초입 (현재 규칙)": st == "early",
-        "B 초입 + 26주 시장 대비 강함": (st == "early") & (rs26 > 0),
-        "C 초입 + 40주선 상승 중": (st == "early") & (s40 > 0),
-        "D 얕은 조정(고점 −8~−25%) 초입": (st == "early") & (dd >= -.25),
-        "E 장기 상승 속 눌림목": notrun & up & (s40 > .02) & (ext40 > 0) & (ext40 < .08) & (dd >= -.25),
-        "F 눌림목 + 시장 대비 강함": notrun & up & (s40 > .02) & (ext40 > 0) & (ext40 < .08) & (dd >= -.25) & (rs26 > 0),
-        "G 돌아서는 중 + 40주선 상승": (st == "turn") & (s40 > 0),
-        "H 깊은 바닥(고점 −30% 이하) 초입": (st == "early") & (dd < -.30),
-        "I 초입 + 힘 가속 + 40주선 상승": (st == "early") & (accel > 0) & (s40 > 0),
+        "A 상승 초입 (현재 규칙)": E,
+        "H 깊은 바닥(−30%↓) 초입": E & (dd < -.30),
+        "H2 바닥 −25%↓ 초입": E & (dd < -.25),
+        "H3 바닥 −40%↓ 초입": E & (dd < -.40),
+        "H4 바닥 −30%↓ 돌파 4주 이내": E & (dd < -.30) & (wa <= 4),
+        "H5 바닥 −30%↓ 초입 + 힘 가속": E & (dd < -.30) & (accel > 0),
+        "H6 바닥 −30%↓ 돌아서는 중(돌파 전)": T & (dd < -.30),
+        "H7 바닥 −30%↓ 초입 + 26주 저점서 +15%↑": E & (dd < -.30) & (off > .15),
+        "B 초입 + 26주 시장 대비 강함": E & (rs26 > 0),
         "참고: 이미 상승": st == "ext",
         "참고: 전체 평균": C.notna() & st.notna(),
     }
@@ -55,8 +56,10 @@ def main():
                 s = v.stack().dropna()
                 # 같은 주에 몰린 신호의 영향을 줄이려고 '주별 평균의 평균'도 계산
                 wk = v.mean(axis=1).dropna()
+                yr = wk.groupby(wk.index.year).mean()          # 해마다 꾸준했나
                 out[f"w{w}_{per}"] = {"n": int(len(s)), "mean": U.num(s.mean()), "med": U.num(s.median()),
-                                      "win": U.num((s > 0).mean(), 3), "wkmean": U.num(wk.mean()), "weeks": int(len(wk))}
+                                      "win": U.num((s > 0).mean(), 3), "wkmean": U.num(wk.mean()), "weeks": int(len(wk)),
+                                      "yrpos": U.num((yr > 0).mean(), 3), "years": int(len(yr))}
         return name, out
 
     with ThreadPoolExecutor(4) as ex:
@@ -64,7 +67,7 @@ def main():
     U.save("research.json", {"at": U.NOW, "from": C.index.min().strftime("%Y-%m-%d"),
                              "to": last.strftime("%Y-%m-%d"), "n": int(C.shape[1]), "res": res})
     for k, v in res.items():
-        print(k, {p: (v[p]["mean"], v[p]["wkmean"], v[p]["win"], v[p]["n"]) for p in v})
+        print(k, {p: (v[p]["mean"], v[p]["wkmean"], v[p]["win"], v[p]["yrpos"], v[p]["n"]) for p in v})
 
 
 if __name__ == "__main__":
