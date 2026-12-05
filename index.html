@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상승 초입 레이더 · 미국주식</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 신문 그래픽 데스크 — 결론(지금 초입에 있는 미국 종목)이 맨 위, 숫자는 근거와 함께
+   IDEA: 주식의 '단계 지도' — 바닥 → 초입 → 이미 오름 → 하락
+   PICTURE: 52주 고점 대비 × 20주선 이격 산점도, '상승 초입 구역' 색 면
+   COLOUR and TYPE: 아이스 #dff1f7, 잉크 #06222e, 핫핑크 #ff2e7e / Space Grotesk + Noto Sans KR
+   LAYOUT: 제목·상태 → 금리 → 지도+후보 → 탭(전체표·매수계획·검증) */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e3f3f8);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#b9dbe6,#1d4b5d);--mute:light-dark(#4b6b78,#9fc2cf);--hot:#ff2e7e;--zone:light-dark(#ffd6e6,#4a1a33);--good:light-dark(#0b7a55,#4fd1a1);--warn:light-dark(#a35a00,#ffb35c);--bad:light-dark(#b3123f,#ff7a9c);--down:light-dark(#6d5a8a,#b9a6d9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk","Noto Sans KR",sans-serif}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.mute{color:var(--mute)}.small{font-size:13px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.fig{position:relative;min-height:360px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td.n{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;text-wrap:balance}
+.lede{max-width:64ch;margin:8px 0 0}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--warn);flex:none}
+</style>
+<header class="band" style="padding-bottom:8px"><div class="wrap top">
+  <div>
+    <h1>상승 초입 레이더 · 미국주식</h1>
+    <p class="lede mute">S&amp;P 500·나스닥 100 종목 가운데 바닥을 다진 뒤 20주선을 막 넘어선, 아직 덜 오른 종목을 찾습니다. 주가·금리·애널리스트 실적 추정은 모두 야후 파이낸스에서 30분마다 자동으로 받습니다.</p>
+  </div>
+  <span class="pill"><span class="dot" id="dot"></span><span id="stxt">데이터 불러오는 중</span></span>
+</div></header>
+
+<style>
+.macro{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{padding:12px 14px}.kpi b{display:block;font-size:24px;font-family:"Space Grotesk",sans-serif;line-height:1.2}.kpi span{font-size:13px}
+.regime{margin-top:12px;padding:14px 16px;display:grid;gap:10px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+@media(max-width:760px){.regime{grid-template-columns:minmax(0,1fr)}}
+.ctl label{display:flex;justify-content:space-between;font-size:14px;margin-top:6px}
+.ctl input[type=range]{width:100%;accent-color:var(--hot);min-height:32px}
+.warnbox{display:none;margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--zone);font-size:14px}
+</style>
+<section class="band" style="padding-top:8px;padding-bottom:8px"><div class="wrap">
+  <div class="macro" id="kpis"></div>
+  <div class="card regime">
+    <div><h3 style="margin:0;font-size:20px" id="regName">국면 계산 중</h3><p class="small mute" style="margin:6px 0 0" id="regText"></p></div>
+    <div class="ctl">
+      <label for="gSlider"><span>성장·고용 체감 (직접 입력)</span><b id="gVal">중립</b></label>
+      <input type="range" id="gSlider" min="-2" max="2" step="0.5" value="0">
+      <label for="iSlider"><span>근원 물가 YoY % (직접 입력)</span><b id="iVal">3.0%</b></label>
+      <input type="range" id="iSlider" min="1.5" max="5" step="0.1" value="3.0">
+    </div>
+  </div>
+  <div class="warnbox" id="warnbox"></div>
+</div></section>
+
+<style>
+.mapgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px}
+@media(max-width:900px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
+.mapcard{padding:12px}.mapcard h2{font-size:22px;margin:4px 6px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
+.pin{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px}
+.cands{display:grid;gap:10px;align-content:start}
+@media(min-width:901px){.cands{max-height:1100px;overflow:auto;padding-right:2px}}
+.cand{padding:14px;cursor:pointer}.cand:hover{border-color:var(--hot)}
+.chead{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.chead h3{margin:0;font-size:18px;line-height:1.25}
+.big{font-size:30px;font-weight:700;line-height:1;font-family:"Space Grotesk",sans-serif;text-align:right}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid currentColor;margin-top:4px;white-space:nowrap}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) 2.5em;gap:4px 8px;align-items:center;font-size:13px;margin-top:10px}
+.bar{height:7px;background:var(--line);border-radius:4px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--ink)}
+.facts{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:8px}
+.empty{padding:18px;font-size:15px}
+</style>
+<section class="band" style="padding-top:8px"><div class="wrap mapgrid">
+  <div class="card mapcard">
+    <h2>지금 어느 단계에 있나</h2>
+    <p class="small mute" style="margin:2px 6px 0">점 하나가 종목 하나입니다. 가로: 52주 고점에서 얼마나 내려와 있나 · 세로: 20주선 위아래 몇 %. 분홍 면이 "아직 덜 올랐고 추세는 막 돌아선" 매수 구역이고, 이름이 붙은 점이 오른쪽 후보입니다.</p>
+    <div class="fig" id="fig"><svg id="map" role="img" aria-label="종목 단계 지도"></svg></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div>
+    <h2 style="font-size:22px;margin:4px 0 8px">상승 직전 후보</h2>
+    <div class="filters">
+      <select class="pin" id="fSec" aria-label="업종"><option value="">전체 업종</option></select>
+      <select class="pin" id="fCap" aria-label="시가총액"><option value="0">시가총액 전체</option><option value="1e10">100억 달러 이상</option><option value="5e10">500억 달러 이상</option><option value="2e11">2,000억 달러 이상</option></select>
+    </div>
+    <label class="small" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="incBase" checked style="width:20px;height:20px"> 바닥 다지며 돌아서는 종목도 포함</label>
+    <label class="small" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="noTrap" checked style="width:20px;height:20px"> 실적 추정이 내려가는 종목(가치함정) 빼기</label>
+    <div class="cands" id="cands"></div>
+  </div>
+</div></section>
+
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;white-space:nowrap}
+tbody tr[data-t]{cursor:pointer}tbody tr[data-t]:hover{background:light-dark(#f1f9fc,#0f3b4d)}
+.wt{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px;padding:12px 14px}
+.wt label{display:flex;justify-content:space-between;font-size:14px}.wt input{width:100%;accent-color:var(--hot);min-height:32px}
+.tfil{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:14px;margin-bottom:12px}
+.plan label{font-size:13px;display:block;margin-bottom:4px}
+.tier{display:flex;height:26px;border-radius:8px;overflow:hidden;font-size:12px;font-weight:700;margin:10px 0}
+.tier div{display:flex;align-items:center;justify-content:center;color:#fff;white-space:nowrap;overflow:hidden}
+.prose{max-width:76ch}.prose h3{font-size:20px;margin:22px 0 6px}
+.verdict{padding:14px 16px;border-radius:12px;font-size:16px;margin:10px 0}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="all" aria-selected="true">전체 종목 표</button>
+    <button type="button" role="tab" data-tab="plan" aria-selected="false">매수 계획</button>
+    <button type="button" role="tab" data-tab="how" aria-selected="false">규칙 · 검증 결과</button>
+  </div>
+
+  <div id="tab-all">
+    <div class="card wt">
+      <div><label for="wE"><span>초입 신호 (주가)</span><b id="wEv"></b></label><input type="range" id="wE" min="20" max="80" step="5" value="55"></div>
+      <div><label for="wM"><span>매크로 적합도 (금리)</span><b id="wMv"></b></label><input type="range" id="wM" min="0" max="50" step="5" value="20"></div>
+      <div><label for="wF"><span>실적 추정·밸류</span><b id="wFv"></b></label><input type="range" id="wF" min="0" max="50" step="5" value="25"></div>
+    </div>
+    <div class="tfil">
+      <input class="pin" id="q" type="search" placeholder="종목 코드나 이름 검색 (예: AAPL)" aria-label="종목 검색">
+      <select class="pin" id="fSt" aria-label="단계"><option value="">모든 단계</option></select>
+    </div>
+    <div class="card scroll" style="padding:4px 8px">
+      <table class="stack" id="tbl">
+        <thead><tr><th>종목</th><th>업종</th><th>단계</th><th class="n">종합</th><th class="n">초입</th><th class="n">매크로</th><th class="n">실적</th><th class="n">20주선 대비</th><th class="n">52주 고점 대비</th><th class="n">EPS 추정 90일</th><th class="n">예상 PER</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button type="button" id="more">더 보기</button><span class="small mute" id="tcount"></span></div>
+  </div>
+
+  <div id="tab-plan" hidden>
+    <div class="card plan">
+      <div><label for="cap">총 운용 자금 (만원)</label><input class="pin" id="cap" type="number" min="100" step="100" value="10000" inputmode="numeric"></div>
+      <div><label for="risk">한 종목 최대 손실 (1R)</label><select class="pin" id="risk"><option value="0.005">총자산의 0.5%</option><option value="0.01" selected>총자산의 1.0%</option><option value="0.015">총자산의 1.5%</option><option value="0.02">총자산의 2.0%</option></select></div>
+      <div><label for="nPick">편입 종목 수</label><select class="pin" id="nPick"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></div>
+      <div><label for="cashSel">현금·초단기채 비중</label><select class="pin" id="cashSel"><option value="auto" selected>국면에 맞춰 자동</option><option value="0.1">10%</option><option value="0.2">20%</option><option value="0.3">30%</option><option value="0.4">40%</option></select></div>
+    </div>
+    <p class="small mute" style="margin-top:0">한 업종에 몰리지 않도록 업종당 최대 2종목까지만 고릅니다. 위의 업종·시가총액 필터가 그대로 적용됩니다.</p>
+    <div id="planOut"></div>
+  </div>
+
+  <div id="tab-how" hidden class="prose">
+    <h3>이 규칙이 실제로 통했나</h3>
+    <div id="btOut" class="small mute">검증 결과를 불러오는 중입니다.</div>
+    <h3>단계 판정 규칙</h3>
+    <ul>
+      <li><b>상승 초입</b>: 주간 종가가 20주선 위, 올라선 지 8주 이내, 20주선과 거리 10% 이내, 52주 고점보다 8% 이상 아래, 20주선이 내려가는 중이 아님.</li>
+      <li><b>바닥에서 돌아서는 중</b>: 아직 20주선 아래지만 20주선이 평평해졌고, 시장(SPY) 대비 힘이 빨라지거나 26주 저점에서 6% 넘게 올라옴.</li>
+      <li><b>이미 상승</b>: 20주선보다 15% 넘게 위, 또는 52주 고점 근처에서 26주에 25% 넘게 오름. 추격하지 않고 점수를 40% 깎습니다.</li>
+      <li><b>하락 추세</b>: 20주선 아래이고 20주선도 내려가는 중. 떨어지는 칼날이라 후보에서 뺍니다.</li>
+      <li><b>가치함정</b>: 초입 신호가 떴어도 애널리스트 EPS 추정치가 90일 전보다 2% 넘게 내려갔거나, 적자인데 내년 흑자 전망도 없으면 표시하고 점수를 12% 깎습니다.</li>
+    </ul>
+    <h3>점수 구성</h3>
+    <p><b>초입 신호</b>는 위 단계와 시장 대비 힘의 가속도로, <b>매크로</b>는 10년물·3개월물 금리의 석 달 변화와 업종별 금리 민감도로, <b>실적</b>은 애널리스트 EPS 추정치 90일 변화, 내년 예상 EPS 성장률, 업종 평균 대비 예상 PER로 매깁니다.</p>
+    <h3>데이터</h3>
+    <p class="small mute">주가·금리·실적 추정: 야후 파이낸스(yfinance), 30분마다 GitHub에서 자동 갱신. 종목 목록(S&amp;P 500·나스닥 100 구성 종목)만 위키백과에서 받습니다. 기준금리는 야후에 없어 3개월 국채금리(^IRX)로 대신합니다. 투자 판단의 책임은 본인에게 있습니다.</p>
+  </div>
+</div></section>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(3,20,28,.6);display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
+.dlg.on{display:flex}
+.dlg .card{max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:18px}
+.dlg h3{margin:0;font-size:22px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+.kv div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}.kv b{display:block;font-size:17px;font-family:"Space Grotesk",sans-serif}
+.note{padding:10px 12px;border-radius:10px;font-size:14px;margin-top:8px;border:1px solid var(--line)}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="card" id="dBody"></div></div>
+
+<script>
+{
+// 업종 이름(야후) → 한글, 금리·경기 민감도 [금리 하락에 유리, 경기 개선에 유리, 장단기차 확대에 유리, 물가 상승에 유리]
+const SEC = {
+  'Technology': ['기술', [.6, .7, .2, -.3]], 'Communication Services': ['통신·미디어', [.5, .5, .1, -.3]],
+  'Consumer Cyclical': ['경기소비재', [.6, .8, .3, -.4]], 'Consumer Defensive': ['필수소비재', [.3, -.6, -.1, 0]],
+  'Healthcare': ['헬스케어', [.3, -.4, 0, -.1]], 'Financial Services': ['금융', [-.1, .6, .9, 0]],
+  'Industrials': ['산업재', [.3, .8, .3, .1]], 'Basic Materials': ['소재', [.3, .8, .3, .6]],
+  'Energy': ['에너지', [-.1, .5, .1, 1]], 'Utilities': ['유틸리티', [.8, -.4, -.1, -.1]], 'Real Estate': ['부동산', [1, .2, .2, -.3]]
+};
+const STAGES = {
+  early: {lab: '상승 초입', col: 'var(--hot)', mult: 1},
+  turn:  {lab: '바닥에서 돌아서는 중', col: 'var(--good)', mult: 1},
+  base:  {lab: '바닥 다지기', col: 'var(--mute)', mult: 1},
+  mid:   {lab: '상승 추세 진행', col: 'var(--ink)', mult: .92},
+  ext:   {lab: '이미 상승 (추격 주의)', col: 'var(--warn)', mult: .6},
+  down:  {lab: '하락 추세 (칼날)', col: 'var(--down)', mult: .7}
+};
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const isNum = v => typeof v === 'number' && isFinite(v);
+const pct = (v, d = 1) => !isNum(v) ? '–' : (v > 0 ? '+' : '') + (v * 100).toFixed(d) + '%';
+const usd = v => !isNum(v) ? '–' : '$' + v.toFixed(2);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const secKo = s => (SEC[s] || [s || '기타'])[0];
+const capTxt = v => !isNum(v) || v <= 0 ? '–' : v >= 1e12 ? '$' + (v / 1e12).toFixed(2) + '조' : '$' + Math.round(v / 1e8).toLocaleString('ko-KR') + '억';
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('rr2_' + k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem('rr2_' + k, JSON.stringify(v)); } catch (_) {} }
+};
+const PAGE = innerWidth < 600 ? 20 : 60;
+const S = {data: null, bt: null, rows: [], regime: null, shown: PAGE};
+
+// ---------- 매크로 ----------
+function macroState() {
+  const g = +$('gSlider').value, infl = +$('iSlider').value, m = (S.data && S.data.macro) || {};
+  const last = k => m[k] && m[k].v.length ? m[k].v[m[k].v.length - 1] : null;
+  const back = (k, n) => m[k] && m[k].v.length > n ? m[k].v[m[k].v.length - 1 - n] : null;
+  const y10 = last('y10'), y3 = last('y3m'), y10b = back('y10', 63), y3b = back('y3m', 63);
+  const d10 = isNum(y10) && isNum(y10b) ? y10 - y10b : 0, d3 = isNum(y3) && isNum(y3b) ? y3 - y3b : 0;
+  const curve = isNum(y10) && isNum(y3) ? y10 - y3 : .3;
+  let name, text, cash;
+  if (d3 > .1 || d10 > .3) { name = '긴축 · 금리 상승 국면'; cash = .3; text = '단기·장기 금리가 최근 석 달 사이 올랐습니다. 금리에 민감한 종목(부동산·경기소비재·적자 성장주)은 초입 신호가 떠도 1차 정찰 매수까지만, 현금·초단기채는 넉넉히.'; }
+  else if (d3 < -.1 && d10 <= 0) { name = '완화 전환 · 금리 하락 국면'; cash = .1; text = '단기금리가 내려가며 완화가 시작됐습니다. 그동안 눌려 있던 금리 민감 종목에서 바닥 탈출이 가장 먼저 나오는 시기입니다.'; }
+  else if (d10 < -.25) { name = '시장금리 하락 선행 국면'; cash = .15; text = '장기금리가 먼저 내려가고 있습니다. 초입 신호가 뜬 금리 민감 업종에 가점이 붙습니다.'; }
+  else { name = '혼조 · 선별 국면'; cash = .2; text = '금리 방향이 뚜렷하지 않습니다. 매크로보다 실제 주가 단계(20주선 돌파)와 실적 추정 상향을 더 믿는 편이 낫습니다.'; }
+  const n = {rate: clamp(-d10 / .5 * .6 + (4.3 - (isNum(y10) ? y10 : 4.3)) * .4 - d3 / .5 * .5, -2.5, 2.5), growth: g, curve: clamp(curve / .8, -2, 2), infl: clamp(infl - 2.5, -2, 2.5)};
+  return {g, infl, y10, y3, d10, d3, curve, real: isNum(y10) ? y10 - infl : null, name, text, cash, n, date: m.y10 && m.y10.d[m.y10.d.length - 1]};
+}
+function macroFit(sec, M) {
+  const s = (SEC[sec] || [0, [.3, .3, .1, 0]])[1];
+  return clamp(Math.round(50 + 9 * s[0] * M.n.rate + 8 * s[1] * M.n.growth + 5 * s[2] * M.n.curve + 7 * s[3] * M.n.infl), 5, 95);
+}
+
+// ---------- 합산 ----------
+function compute() {
+  if (!S.data) return;
+  const M = macroState(); S.regime = M;
+  const wE = +$('wE').value, wM = +$('wM').value, wF = +$('wF').value, sum = wE + wM + wF || 1;
+  $('wEv').textContent = Math.round(wE / sum * 100) + '%'; $('wMv').textContent = Math.round(wM / sum * 100) + '%'; $('wFv').textContent = Math.round(wF / sum * 100) + '%';
+  const mf = {}; for (const k of Object.keys(SEC)) mf[k] = macroFit(k, M);
+  S.rows = S.data.rows.map(r => {
+    const m = mf[r.sec] ?? macroFit(r.sec, M);
+    const total = Math.round((r.early * wE + m * wM + r.fund * wF) / sum * (STAGES[r.st] || STAGES.base).mult * (r.trap ? .88 : 1));
+    return {...r, mf: m, total};
+  }).sort((a, b) => b.total - a.total);
+  renderMacro(M); renderCands(); renderMap(); renderTable(); renderPlan();
+}
+function filtered() {
+  const sec = $('fSec').value, cap = +$('fCap').value;
+  return S.rows.filter(r => (!sec || r.sec === sec) && (!cap || (isNum(r.mc) && r.mc >= cap)));
+}
+function candidates() {
+  const ok = ['early', ...($('incBase').checked ? ['turn'] : [])], noTrap = $('noTrap').checked;
+  return filtered().filter(r => ok.includes(r.st) && !(noTrap && r.trap));
+}
+
+// ---------- 화면 ----------
+function renderMacro(M) {
+  const f = v => isNum(v) ? v.toFixed(2) + '%' : '–', d = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%p';
+  const k = [
+    ['미 10년물 (^TNX)', f(M.y10), isNum(M.y10) ? '석 달 ' + d(M.d10) : '데이터 없음'],
+    ['3개월 국채 (^IRX)', f(M.y3), isNum(M.y3) ? '석 달 ' + d(M.d3) + ' · 기준금리 대용' : '데이터 없음'],
+    ['장단기 금리차', isNum(M.y10) && isNum(M.y3) ? (M.curve >= 0 ? '+' : '') + M.curve.toFixed(2) + '%p' : '–', '10년물 − 3개월물'],
+    ['실질금리 (추정)', f(M.real), '10년물 − 입력한 물가'],
+    ['권장 현금·초단기채', Math.round(M.cash * 100) + '%', '국면 기준']
+  ];
+  $('kpis').innerHTML = k.map(([a, b, c]) => `<div class="card kpi"><span class="mute">${a}</span><b>${b}</b><span class="mute">${c}</span></div>`).join('');
+  $('regName').textContent = M.name; $('regText').textContent = M.text + (M.date ? ` (금리 기준일 ${M.date})` : '');
+  $('gVal').textContent = {'-2': '침체', '-1.5': '둔화', '-1': '둔화', '-0.5': '약한 둔화', '0': '중립', '0.5': '약한 개선', '1': '개선', '1.5': '개선', '2': '강한 개선'}[String(M.g)] || M.g;
+  $('iVal').textContent = M.infl.toFixed(1) + '%';
+  const w = [];
+  if (M.curve < -.3 && M.g >= 1) w.push('장단기 금리차가 역전돼 있는데 성장 체감을 "개선"으로 두셨습니다. 둘 중 하나를 다시 확인해 보세요.');
+  if (M.infl >= 3.5 && M.d3 < -.25) w.push('물가가 3.5% 이상인데 단기금리가 빠르게 내려가고 있습니다. 장기금리 재상승 위험에 주의하세요.');
+  $('warnbox').style.display = w.length ? 'block' : 'none'; $('warnbox').textContent = w.join(' ');
+}
+
+const map = $('map');
+function renderMap() {
+  const W = map.clientWidth, H = map.clientHeight; if (!W || !H || !S.rows.length) return;
+  const pad = {l: 46, r: 14, t: 14, b: 38}, X0 = -.6, X1 = .02, Y0 = -.3, Y1 = .35;
+  const x = v => pad.l + (clamp(v, X0, X1) - X0) / (X1 - X0) * (W - pad.l - pad.r);
+  const y = v => pad.t + (Y1 - clamp(v, Y0, Y1)) / (Y1 - Y0) * (H - pad.t - pad.b);
+  const small = W < 520; let g = '';
+  g += `<rect x="${x(X0)}" y="${y(.10)}" width="${x(-.08) - x(X0)}" height="${y(0) - y(.10)}" fill="var(--zone)"/>`;
+  g += `<text x="${x(X0) + 6}" y="${y(.10) - 6}" font-size="13" fill="var(--hot)" font-weight="700">▼ 상승 초입 구역</text>`;
+  g += `<rect x="${x(X0)}" y="${y(Y1)}" width="${x(X1) - x(X0)}" height="${y(.15) - y(Y1)}" fill="var(--warn)" opacity=".12"/>`;
+  g += `<text x="${W - pad.r - 6}" y="${y(Y1) + 16}" font-size="12" text-anchor="end" fill="var(--warn)">이미 상승</text>`;
+  g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+  g += `<text x="${pad.l - 6}" y="${y(0) + 4}" font-size="12" text-anchor="end" fill="var(--ink)" font-weight="700">20주선</text>`;
+  for (const v of (small ? [-.4, -.2, 0] : [-.5, -.4, -.3, -.2, -.1, 0])) g += `<text x="${x(v)}" y="${H - 18}" font-size="12" text-anchor="middle" fill="var(--mute)">${Math.round(v * 100)}%</text>`;
+  for (const v of [-.2, -.1, .1, .2, .3]) g += `<text x="${pad.l - 6}" y="${y(v) + 4}" font-size="12" text-anchor="end" fill="var(--mute)">${v > 0 ? '+' : ''}${Math.round(v * 100)}%</text>`;
+  g += `<text x="${(W + pad.l) / 2}" y="${H - 2}" font-size="12" text-anchor="middle" fill="var(--mute)">52주 고점 대비 →</text>`;
+  const rows = filtered().filter(r => isNum(r.dd) && isNum(r.ext));
+  const top = new Set(candidates().slice(0, small ? 6 : 10).map(r => r.t));
+  let dots = '';
+  for (const r of rows) if (!top.has(r.t)) dots += `<circle cx="${x(r.dd).toFixed(1)}" cy="${y(r.ext).toFixed(1)}" r="2.6" fill="${STAGES[r.st].col}" opacity=".55" data-t="${esc(r.t)}"/>`;
+  g += dots;
+  const placed = [];
+  for (const r of rows.filter(r => top.has(r.t)).sort((a, b) => y(a.ext) - y(b.ext))) {
+    const px = x(r.dd), py = y(r.ext), lw = r.t.length * 7.6;
+    g += `<circle cx="${px}" cy="${py}" r="6.5" fill="var(--hot)" stroke="var(--card)" stroke-width="1.5" data-t="${esc(r.t)}" style="cursor:pointer"/>`;
+    let lx = px + 9, ly = py - 8; if (lx + lw > W - pad.r) lx = px - 9 - lw;
+    const hit = () => placed.some(b => Math.abs(b.y - ly) < 13 && lx < b.x + b.w && lx + lw > b.x);
+    for (let i = 0; i < 5 && hit(); i++) ly += 13;
+    placed.push({x: lx, y: ly, w: lw});
+    g += `<text x="${lx}" y="${ly}" font-size="12" font-weight="700" fill="var(--hot)" style="paint-order:stroke;stroke:var(--card);stroke-width:3px;pointer-events:none">${esc(r.t)}</text>`;
+  }
+  map.innerHTML = g;
+}
+const mapRO = new ResizeObserver(renderMap); mapRO.observe($('fig'));
+$('legend').innerHTML = Object.keys(STAGES).map(k => `<span><i style="background:${STAGES[k].col}"></i>${STAGES[k].lab}</span>`).join('');
+map.addEventListener('click', e => { const t = e.target.dataset && e.target.dataset.t; if (t) openDlg(t); });
+
+const badge = r => `<span class="badge" style="color:${STAGES[r.st].col}">${STAGES[r.st].lab}</span>` + (r.trap ? ` <span class="badge" style="color:var(--warn)">가치함정 주의</span>` : '');
+function renderCands() {
+  const list = candidates().slice(0, 12);
+  if (!list.length) {
+    $('cands').innerHTML = `<div class="card empty">지금 조건에 맞는 상승 초입 종목이 없습니다. 억지로 사지 말고 현금·초단기채로 기다리는 구간입니다. 필터를 넓혀 보거나 지도에서 분홍 구역에 다가오는 점을 지켜보세요.</div>`;
+    return;
+  }
+  $('cands').innerHTML = list.map(r => `<div class="card cand" data-t="${esc(r.t)}" tabindex="0" role="button">
+    <div class="chead"><div><h3>${esc(r.t)} <span class="small mute" style="font-weight:400">${esc(r.n)}</span></h3><span class="small mute">${esc(secKo(r.sec))} · ${esc(r.ind || '')} · ${capTxt(r.mc)}</span><br>${badge(r)}</div><div class="big">${r.total}<div class="small mute" style="font-weight:400">종합</div></div></div>
+    <div class="bars">${[['초입 신호', r.early], ['매크로', r.mf], ['실적 추정', r.fund]].map(([a, v]) => `<span>${a}</span><span class="bar"><i style="width:${v}%"></i></span><span class="num" style="text-align:right">${v}</span>`).join('')}</div>
+    <div class="facts mute"><span>${usd(r.p)}</span><span>20주선 ${pct(r.ext)}</span><span>고점 대비 ${pct(r.dd, 0)}</span><span>${r.wa ? `돌파 ${r.wa}주째` : `20주선 아래 ${r.wb}주`}</span><span>EPS 추정 90일 ${pct(r.rev90)}</span></div>
+  </div>`).join('');
+}
+
+function renderTable() {
+  const q = $('q').value.trim().toUpperCase(), st = $('fSt').value;
+  const list = filtered().filter(r => (!st || r.st === st) && (!q || r.t.includes(q) || String(r.n).toUpperCase().includes(q)));
+  $('tbl').querySelector('tbody').innerHTML = list.slice(0, S.shown).map(r => `<tr data-t="${esc(r.t)}">
+    <td><b>${esc(r.t)}</b><br><span class="small mute">${esc(r.n)}</span></td><td>${esc(secKo(r.sec))}</td><td>${badge(r)}</td>
+    <td class="n num"><b>${r.total}</b></td><td class="n">${r.early}</td><td class="n">${r.mf}</td><td class="n">${r.fund}</td>
+    <td class="n">${pct(r.ext)}</td><td class="n">${pct(r.dd, 0)}</td><td class="n">${pct(r.rev90)}</td><td class="n">${isNum(r.fpe) ? r.fpe.toFixed(1) : '–'}</td></tr>`).join('') || `<tr><td colspan="11" class="mute">조건에 맞는 종목이 없습니다.</td></tr>`;
+  $('tcount').textContent = `${Math.min(S.shown, list.length)} / ${list.length}종목 표시`;
+  $('more').hidden = S.shown >= list.length;
+}
+
+const money = v => Math.round(v).toLocaleString('ko-KR') + '만';
+function renderPlan() {
+  const cap = Math.max(100, +$('cap').value || 10000), R = +$('risk').value, N = +$('nPick').value;
+  const cash = $('cashSel').value === 'auto' ? (S.regime ? S.regime.cash : .2) : +$('cashSel').value;
+  const per = cap * (1 - cash) / N, oneR = cap * R, cnt = {}, picks = [];
+  for (const r of candidates()) {        // 업종당 최대 2종목
+    if (picks.length >= N) break;
+    if ((cnt[r.sec] || 0) >= 2) continue;
+    cnt[r.sec] = (cnt[r.sec] || 0) + 1; picks.push(r);
+  }
+  let used = 0;
+  const rows = picks.map(r => {
+    let stop = Math.min(isNum(r.low4) ? r.low4 : r.p * .92, r.m20 * .97), sp = 1 - stop / r.p;
+    if (sp < .04) { sp = .04; stop = r.p * .96; } if (sp > .15) { sp = .15; stop = r.p * .85; }
+    const size = Math.min(per, oneR / sp); used += size;
+    const t1 = size * .3, t2 = size * .4;
+    return {r, stop, sp, size, t1, t2, t3: size - t1 - t2,
+      trig1: r.st === 'early' ? '지금 (20주선 위 안착)' : `주간 종가가 20주선 ${usd(r.m20)} 위로 마감할 때`};
+  });
+  const left = cap - used;
+  let h = `<div class="card" style="padding:14px;margin-bottom:12px"><b>${esc(S.regime ? S.regime.name : '')}</b> · 현금·초단기채 ${Math.round(cash * 100)}% 기준
+    <div class="tier"><div style="width:${left / cap * 100}%;background:#2a6f86">현금·초단기채 ${money(left)}</div><div style="width:${used / cap * 100}%;background:var(--hot)">초입 종목 ${money(used)}</div></div>
+    <span class="small mute">한 종목이 손절가에 닿으면 잃는 돈은 최대 ${money(oneR)} (총자산의 ${(R * 100).toFixed(1)}%)입니다. 손절폭이 넓은 종목은 비중을 줄여 맞췄고 남는 돈은 현금으로 둡니다. 대기 현금은 SGOV·BIL 같은 초단기 국채 ETF에.</span></div>`;
+  if (!rows.length) h += `<div class="card empty">지금은 매수 조건을 만족하는 종목이 없습니다. 전액 현금·초단기채로 기다리세요.</div>`;
+  else h += `<div class="card scroll" style="padding:4px 8px"><table class="stack"><thead><tr><th>종목</th><th class="n">총 매수액</th><th>1차 30%</th><th>2차 40%</th><th>3차 30%</th><th class="n">손절가</th></tr></thead><tbody>${rows.map(x => `<tr data-t="${esc(x.r.t)}">
+    <td><b>${esc(x.r.t)}</b> ${x.r.trap ? '<span class="small" style="color:var(--warn)">가치함정 주의</span>' : ''}<br><span class="small mute">${esc(x.r.n)} · ${usd(x.r.p)}</span></td>
+    <td class="n num"><b>${money(x.size)}</b></td>
+    <td>${money(x.t1)}<br><span class="small mute">${esc(x.trig1)}</span></td>
+    <td>${money(x.t2)}<br><span class="small mute">13주 고점 ${usd(x.r.hi13)} 위로 주간 마감</span></td>
+    <td>${money(x.t3)}<br><span class="small mute">2차 뒤 20주선까지 눌렸다 지지될 때</span></td>
+    <td class="n">${usd(x.stop)}<br><span class="small mute">−${(x.sp * 100).toFixed(1)}% · 주간 종가 기준</span></td></tr>`).join('')}</tbody></table></div>`;
+  $('planOut').innerHTML = h;
+}
+
+function renderBt() {
+  const b = S.bt;
+  if (!b || !b.w13) { $('btOut').innerHTML = '아직 검증 결과가 없습니다. 첫 자동 갱신 때 지난 12년치로 계산해 일주일에 한 번 다시 계산합니다.'; return; }
+  const cell = s => s && s.n ? `<td class="n">${pct(s.mean)}</td><td class="n">${pct(s.med)}</td><td class="n">${(s.win * 100).toFixed(0)}%</td><td class="n">${s.n.toLocaleString('ko-KR')}</td>` : '<td colspan="4" class="mute">표본 없음</td>';
+  const order = [['early', '상승 초입'], ['early_rs', '상승 초입 + 시장 대비 힘 가속'], ['turn', '바닥에서 돌아서는 중'], ['base', '바닥 다지기'], ['mid', '상승 추세 진행'], ['ext', '이미 상승'], ['down', '하락 추세'], ['ALL', '전체 평균']];
+  const table = (key, per) => `<div class="card scroll" style="padding:4px 8px;margin:8px 0"><table class="stack"><thead><tr><th>신호</th><th class="n">평균 초과수익</th><th class="n">중앙값</th><th class="n">SPY 이긴 비율</th><th class="n">표본</th></tr></thead><tbody>${order.map(([k, l]) => `<tr><td>${l}</td>${cell(b[key][per][k])}</tr>`).join('')}</tbody></table></div>`;
+  const ok = w => { const e = b[w].all.early, x = b[w].all.ext, a = b[w].all.ALL; return e && x && a && e.n && x.n && e.mean > x.mean && e.mean > a.mean && e.win > a.win; };
+  const pass = ok('w13') && ok('w26');
+  $('btOut').innerHTML = `<div class="verdict" style="background:${pass ? 'light-dark(#d5f5e8,#0e3b2d)' : 'var(--zone)'}"><b>${pass ? '검증 통과' : '검증 미통과'}</b> — ${pass ? '지난 기간 "상승 초입" 신호 뒤 수익이 "이미 상승"과 전체 평균보다 13주·26주 모두 높았습니다.' : '"상승 초입" 신호가 13주·26주 중 한 번 이상 "이미 상승"이나 전체 평균을 이기지 못했습니다. 순위는 참고만 하고 비중을 작게 가져가세요.'}</div>
+    <p class="small mute">${esc(b.from)} ~ ${esc(b.to)}, 현재 구성 종목 ${b.n}개, 2주마다 표본. 수익은 같은 기간 SPY 대비 초과수익입니다. 지금 살아남은 종목만으로 계산해 과거 성과가 실제보다 좋게 나올 수 있습니다(생존 편향).</p>
+    <h3 style="font-size:17px">신호 뒤 13주 (약 3개월)</h3>${table('w13', 'all')}
+    <h3 style="font-size:17px">신호 뒤 26주 (약 6개월)</h3>${table('w26', 'all')}
+    <h3 style="font-size:17px">최근 5년만, 26주</h3>${table('w26', 'recent')}`;
+}
+
+function openDlg(t) {
+  const r = S.rows.find(x => x.t === t); if (!r) return;
+  const entry = r.st === 'early' ? `20주선(${usd(r.m20)}) 위 안착 확인 → 1차 30%. 13주 고점 ${usd(r.hi13)} 돌파 주간 마감 시 2차 40%.`
+    : r.st === 'turn' ? `아직 20주선 아래. 주간 종가가 ${usd(r.m20)} 위로 마감하면 1차 30%. 그 전엔 사지 않습니다.`
+    : r.st === 'ext' ? '이미 많이 올랐습니다. 20주선 근처까지 눌릴 때까지 기다리세요.'
+    : r.st === 'down' ? '20주선이 내려가는 하락 추세입니다. 바닥 다지기로 바뀔 때까지 관망.' : '추세 확인을 기다리는 중입니다.';
+  $('dBody').innerHTML = `<div class="chead"><div><span class="small mute">${esc(secKo(r.sec))} · ${esc(r.ind || '')}</span><h3 id="dTitle">${esc(r.t)} · ${esc(r.n)}</h3>${badge(r)}</div><button type="button" id="dClose">닫기</button></div>
+    <div class="kv">
+      <div>현재가<b>${usd(r.p)}</b>${esc(r.date)} 주간</div><div>20주선<b>${usd(r.m20)}</b>거리 ${pct(r.ext)}</div>
+      <div>20주선 기울기<b>${pct(r.slope)}</b>최근 4주</div><div>52주 고점 대비<b>${pct(r.dd, 0)}</b>26주 저점 대비 ${pct(r.off, 0)}</div>
+      <div>26주 SPY 대비<b>${pct(r.rs26, 0)}</b>4주 ${pct(r.rs4)}</div><div>시가총액<b>${capTxt(r.mc)}</b>&nbsp;</div>
+      <div>EPS 추정 변화<b>${pct(r.rev90)}</b>90일 · 30일 ${pct(r.rev30)}</div><div>내년 EPS 성장 예상<b>${pct(r.fg, 0)}</b>최근 분기 ${pct(r.eg, 0)}</div>
+      <div>예상 PER<b>${isNum(r.fpe) ? r.fpe.toFixed(1) : '–'}</b>업종 중앙값 ${isNum(r.secpe) ? r.secpe.toFixed(1) : '–'}</div><div>애널리스트 목표가<b>${usd(r.tgt)}</b>${isNum(r.tgt) && isNum(r.p) ? '현재가 대비 ' + pct(r.tgt / r.p - 1, 0) : ''}</div>
+      <div>점수<b>${r.total}</b>초입 ${r.early} · 매크로 ${r.mf} · 실적 ${r.fund}</div>
+    </div>
+    ${r.trap ? '<div class="note" style="border-color:var(--warn)"><b>가치함정 주의</b><br>주가는 돌아섰지만 애널리스트 실적 추정이 내려가는 중이거나 적자가 이어질 전망입니다. 실적 추정이 다시 올라가는 걸 확인할 때까지 1차 30%만.</div>' : ''}
+    <div class="note"><b>진입 확인 신호</b><br>${esc(entry)}</div>
+    <div class="note" style="border-color:var(--bad)"><b>손절 · 무효화</b><br>주간 종가가 20주선 아래로 2주 연속 마감하거나, 매수 계획의 손절가를 깨면 정리. 다음 실적 발표 전후로 EPS 추정치가 꺾이면 비중을 절반으로.</div>
+    <p class="small mute">데이터: 야후 파이낸스 · 실적 추정 갱신 ${r.fat ? new Date(r.fat * 1000).toLocaleDateString('ko-KR') : '–'}</p>`;
+  $('dlg').classList.add('on'); $('dClose').focus();
+}
+const closeDlg = () => $('dlg').classList.remove('on');
+$('dlg').addEventListener('click', e => { if (e.target.id === 'dlg' || e.target.id === 'dClose') closeDlg(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeDlg();
+  const el = e.target.closest && e.target.closest('.cand'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDlg(el.dataset.t); }
+});
+document.addEventListener('click', e => { if (e.target.closest('#dlg')) return; const el = e.target.closest('.cand,tbody tr[data-t]'); if (el) openDlg(el.dataset.t); });
+
+// 탭
+const TABS = ['all', 'plan', 'how'];
+function showTab(t) { if (!TABS.includes(t)) t = 'all'; for (const k of TABS) { $('tab-' + k).hidden = k !== t; document.querySelector(`[data-tab="${k}"]`).setAttribute('aria-selected', k === t); } store.set('tab', t); }
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+
+// 입력 저장
+const SAVED = store.get('inputs', {});
+for (const id of ['gSlider', 'iSlider', 'wE', 'wM', 'wF', 'cap', 'risk', 'nPick', 'cashSel', 'fCap']) {
+  if (SAVED[id] != null) $(id).value = SAVED[id];
+  $(id).addEventListener('input', () => { SAVED[id] = $(id).value; store.set('inputs', SAVED); S.shown = PAGE; compute(); });
+}
+for (const id of ['incBase', 'noTrap']) {
+  if (SAVED[id] != null) $(id).checked = SAVED[id];
+  $(id).addEventListener('change', () => { SAVED[id] = $(id).checked; store.set('inputs', SAVED); compute(); });
+}
+$('fSec').addEventListener('input', () => { S.shown = PAGE; compute(); });
+$('fSt').innerHTML += Object.keys(STAGES).map(k => `<option value="${k}">${STAGES[k].lab}</option>`).join('');
+$('fSt').addEventListener('input', () => { S.shown = PAGE; renderTable(); });
+let qT; $('q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { S.shown = PAGE; renderTable(); }, 150); });
+$('more').addEventListener('click', () => { S.shown += PAGE; renderTable(); });
+
+function setStatus(kind, txt) { $('dot').style.background = `var(--${kind})`; $('stxt').textContent = txt; }
+showTab(store.get('tab', 'all'));
+
+// 데이터 두 파일을 동시에 불러오기 (캐시 무시)
+const bust = '?v=' + Math.floor(Date.now() / 3e5);
+Promise.allSettled([fetch('data/data.json' + bust).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+                    fetch('data/backtest.json' + bust).then(r => r.ok ? r.json() : null)])
+  .then(([d, b]) => {
+    S.bt = b.status === 'fulfilled' ? b.value : null; renderBt();
+    if (d.status !== 'fulfilled' || !d.value || !Array.isArray(d.value.rows)) { setStatus('bad', '데이터를 불러오지 못했습니다. 첫 자동 갱신이 끝났는지 확인해 주세요.'); return; }
+    S.data = d.value;
+    const secs = [...new Set(S.data.rows.map(r => r.sec).filter(Boolean))].sort((a, b) => secKo(a).localeCompare(secKo(b), 'ko'));
+    $('fSec').innerHTML = '<option value="">전체 업종</option>' + secs.map(s => `<option value="${esc(s)}">${esc(secKo(s))}</option>`).join('');
+    const ageH = (Date.now() / 1000 - S.data.updated) / 3600;
+    const when = new Date(S.data.updated * 1000).toLocaleString('ko-KR', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+    setStatus(ageH < 2 ? 'good' : 'warn', `${S.data.count}종목 · 야후 파이낸스 · ${when} 갱신${ageH >= 2 ? ` (${Math.round(ageH)}시간 전)` : ''}`);
+    compute();
+  });
+}
+</script>
+</body>
+</html>
